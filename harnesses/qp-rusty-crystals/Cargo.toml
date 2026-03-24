@@ -1,0 +1,16 @@
+[package]
+name = "crucible-harness-qp-rusty-crystals"
+version = "0.1.0"
+edition = "2024"
+
+[[bin]]
+name = "harness-qp-rusty-crystals"
+path = "src/main.rs"
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+hex = "0.4"
+qp-rusty-crystals-dilithium = { git = "https://github.com/Quantus-Network/qp-rusty-crystals.git", branch = "illuzen/threshold", package = "qp-rusty-crystals-dilithium" }
+
+[workspace]
