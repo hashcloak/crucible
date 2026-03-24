@@ -22,6 +22,12 @@ cargo run --bin crucible -- ./target/debug/harness-reference --json
 
 # Run the ML-DSA battery
 cargo run --bin crucible -- ./target/harness-circl --battery ml-dsa
+
+# Run the ML-DSA-87 battery against qp-rusty-crystals
+cargo run --bin crucible -- ./target/harness-qp-rusty-crystals --battery ml-dsa --param-set ML-DSA-87
+
+# Run the threshold ML-DSA-87 battery against qp-rusty-crystals (2-of-2)
+cargo run --bin crucible -- ./target/harness-qp-rusty-crystals-threshold threshold-config=2of2 --battery ml-dsa --param-set ML-DSA-87
 ```
 
 ## What It Tests
@@ -121,9 +127,21 @@ for h in \
   target/harness-liboqs \
   harnesses/bouncy-castle/harness-bouncy-castle.sh \
   target/harness-tob-mldsa \
+  target/harness-qp-rusty-crystals \
 ; do
   echo "=== $(basename $h) (ML-DSA) ==="
   cargo run --quiet --bin crucible -- "$h" --battery ml-dsa
+  echo
+done
+
+# qp-rusty-crystals threshold configs (ML-DSA-87 only)
+for mode in 2of2 2of3 3of5; do
+  echo "=== harness-qp-rusty-crystals-threshold ($mode) ==="
+  cargo run --quiet --bin crucible -- \
+    target/harness-qp-rusty-crystals-threshold \
+    "threshold-config=$mode" \
+    --battery ml-dsa \
+    --param-set ML-DSA-87
   echo
 done
 ```
@@ -137,7 +155,7 @@ done
 
 ## Tested Implementations
 
-Crucible ships with harnesses for 15 implementations across 5 languages:
+Crucible ships with harnesses for 17 implementations across 5 languages:
 
 | # | Implementation | Language | ML-KEM | ML-DSA | Deterministic |
 |---|---|---|---|---|---|
@@ -156,6 +174,8 @@ Crucible ships with harnesses for 15 implementations across 5 languages:
 | 13 | pqcrypto (rustpq) | Rust | Yes | — | No |
 | 14 | PQClean | C | Yes | — | Yes |
 | 15 | Trail of Bits ml-dsa | Go | — | Yes | Yes |
+| 16 | qp-rusty-crystals Dilithium | Rust | — | Yes (87 only) | Yes |
+| 17 | qp-rusty-crystals Threshold Dilithium | Rust | — | Yes (87 only) | Yes |
 
 "Deterministic" means the harness accepts explicit randomness seeds, enabling byte-for-byte comparison against the reference implementation.
 
@@ -177,6 +197,12 @@ cd harnesses/bouncy-castle
 
 # pqcrypto (standalone Rust, outside workspace)
 cd harnesses/pqcrypto && cargo build --release && cp target/release/harness-pqcrypto ../../target/
+
+# qp-rusty-crystals Dilithium (standalone Rust, ML-DSA-87 only)
+cd harnesses/qp-rusty-crystals && cargo build --release && cp target/release/harness-qp-rusty-crystals ../../target/
+
+# qp-rusty-crystals Threshold Dilithium (standalone Rust, select 2of2/2of3/3of5 at runtime)
+cd harnesses/qp-rusty-crystals-threshold && cargo build --release && cp target/release/harness-qp-rusty-crystals-threshold ../../target/
 ```
 
 C/C++ harness binaries are pre-built in `target/`. To rebuild, see the compilation commands in each harness directory.
@@ -247,7 +273,7 @@ Or if the function isn't supported:
 | Function | Inputs | Params | Outputs |
 |---|---|---|---|
 | `ML_DSA_KeyGen` | `seed` (32 bytes) | `param_set` (44/65/87) | `pk`, `sk` |
-| `ML_DSA_Sign` | `sk`, `message`, `rnd` (32 bytes) | — | `sigma` |
+| `ML_DSA_Sign` | `sk`, `message`, `rnd` (32 bytes) | — | `signature` |
 | `ML_DSA_Verify` | `pk`, `message`, `sigma` | — | `valid` ("01" or "00") |
 
 ## Writing a New Harness
@@ -314,6 +340,9 @@ crucible/
     bouncy-castle/       — Bouncy Castle (Java)
     wolfssl/             — wolfCrypt/wolfSSL (C)
     tob-mldsa/           — Trail of Bits ml-dsa (Go)
+    qp-rusty-crystals/   — qp-rusty-crystals Dilithium (Rust, ML-DSA-87 only)
+    qp-rusty-crystals-threshold/
+                        — qp-rusty-crystals Threshold Dilithium (Rust, ML-DSA-87 only)
     templates/           — Harness templates for new implementations
   refs/                  — FIPS 203 and FIPS 204 PDFs
   PLAN.md                — Detailed test plan with spec references
